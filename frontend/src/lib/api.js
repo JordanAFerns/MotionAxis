@@ -1,0 +1,23 @@
+import axios from "axios";
+
+const BACKEND_URL = process.env.REACT_APP_BACKEND_URL;
+export const API = `${BACKEND_URL}/api`;
+
+export const api = axios.create({ baseURL: API });
+
+api.interceptors.request.use((config) => {
+  const token = localStorage.getItem("ma_token");
+  if (token) config.headers.Authorization = `Bearer ${token}`;
+  return config;
+});
+
+export const LOGO_URL =
+  "https://customer-assets-39nsmqrw.emergentagent.net/job_motion-axis/artifacts/hij0szp3_image.png";
+
+export const IMG = {
+  hero: "https://images.unsplash.com/photo-1706353399656-210cca727a33?crop=entropy&cs=srgb&fm=jpg&q=85",
+  treat1: "https://images.unsplash.com/photo-1540205895360-4ad4cffb3aa8?crop=entropy&cs=srgb&fm=jpg&q=85",
+  treat3: "https://images.pexels.com/photos/20860588/pexels-photo-20860588.jpeg?auto=compress&cs=tinysrgb&dpr=2&h=650&w=940",
+};
+
+export const INSTAGRAM = "https://instagram.com/motionaxis.physio";
