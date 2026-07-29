@@ -1,0 +1,138 @@
+{
+  "theme": "dark",
+  "archetype": "LUXURY",
+  "typography": {
+    "heading_font": "Cormorant Garamond",
+    "body_font": "Manrope",
+    "font_pairings": "Cormorant Garamond (Headings) + Manrope (Body, UI elements). This pairing provides an 'Old Money Tech' aesthetic, combining a classical, authoritative serif with a sterile, precise sans-serif.",
+    "hierarchy": {
+      "h1": "text-5xl sm:text-6xl lg:text-7xl tracking-tighter leading-none font-medium",
+      "h2": "text-4xl sm:text-5xl lg:text-6xl tracking-tight leading-tight font-medium",
+      "h3": "text-2xl sm:text-3xl lg:text-4xl tracking-tight leading-snug",
+      "h4": "text-xl sm:text-2xl tracking-tight",
+      "body": "text-base sm:text-lg leading-relaxed text-white/80",
+      "overline": "text-xs sm:text-sm tracking-[0.2em] uppercase font-bold text-accent-gold"
+    },
+    "rules": [
+      "NEVER use generic sans (Inter, Roboto) for headings.",
+      "Headlines > 32px MUST use tracking-tight or tracking-tighter.",
+      "Overlines MUST be uppercase and wide spacing (tracking-[0.2em]).",
+      "Use font-light or font-medium for serif headings, avoid defaulting to bold."
+    ]
+  },
+  "colors": {
+    "background": "#0A1226",
+    "surface": "#0B1A33",
+    "surface_elevated": "#112240",
+    "primary": "#C9A24B",
+    "primary_hover": "#D4AF37",
+    "text_primary": "#FFFFFF",
+    "text_secondary": "rgba(255, 255, 255, 0.7)",
+    "text_accent": "#C9A24B",
+    "border": "rgba(201, 162, 75, 0.2)",
+    "rules": [
+      "Do NOT use pure #000000. Background must strictly follow the Deep Navy (#0A1226).",
+      "Gradients should be used sparingly. Prefer noise/grain textures to add depth to flat dark colors.",
+      "Gold accents (#C9A24B) should be used for CTAs, overlines, and interactive states.",
+      "Never use full-screen color gradients. Use flat colors with a subtle noise overlay."
+    ]
+  },
+  "visual_enhancers": {
+    "textures": "Subtle grain/noise overlay on the background (bg-noise) to kill digital flatness.",
+    "surfaces": "Optical Clarity Glassmorphism for sticky nav/floating elements: backdrop-blur-xl bg-[#0A1226]/60 border border-[#C9A24B]/20.",
+    "borders": "Delicate 1px solid borders using rgba(201, 162, 75, 0.2) to structure content and cards without heaviness.",
+    "shadows": "Minimal. Rely on 1px borders for structure in dark mode rather than shadows. If needed, use drop-shadow-[0_0_15px_rgba(201,162,75,0.15)] for gold glowing elements."
+  },
+  "components": {
+    "buttons": "Pill-shaped or sharp rectangular buttons. Primary: bg-[#C9A24B] text-[#0A1226] hover:bg-[#D4AF37]. Secondary: border border-[#C9A24B] text-[#C9A24B] hover:bg-[#C9A24B]/10.",
+    "cards": "Flat background (#0B1A33), 1px subtle border (#C9A24B at 20% opacity), no heavy shadows. On hover: slight lift (-translate-y-1) and border color brightens to 40% opacity.",
+    "booking_ui": "A highly customized Shadcn multi-step form. Must not look like a generic Bootstrap form. Large typography, gold accents for selected states, generous padding (p-8). Use Shadcn Calendar with customized gold focus rings.",
+    "marquee": "The 'Editorial Ribbon' Option: Very slow, smooth drift. Font-serif, text-lg or text-xl. Color: Deep Navy bg with Gold text. Massive gaps between items (gap-32)."
+  },
+  "grids_and_layouts": {
+    "spacing": "Generous Spacing Philosophy. Use p-8, p-12, p-16, p-24, p-32. Containers with borders MUST have internal padding (p-8) to prevent text collision.",
+    "hero": "Kinetic layout. Large H1 split into multiple lines for a masked reveal animation. Asymmetric placement of the CTA.",
+    "bento_grid": "For 'Who We Help' and 'Pain Relief': Mode A (Tetris Grid). Wide gaps (gap-8). Mix tall (col-span-4 row-span-2) and wide (col-span-8 row-span-1) shapes to create tension.",
+    "manifesto": "Numbered chapters. Vertical list with massive serif numbers (01, 02) aligned to the left, content offset to the right using CSS grid."
+  },
+  "motion": {
+    "scrolling": "MANDATORY: Use `lenis` for smooth momentum scrolling.",
+    "hero_reveal": "Masked line-by-line text reveal using framer-motion (`overflow-hidden` wrapper, `y: 100%` to `y: 0` transition).",
+    "scroll_animations": "Use framer-motion `whileInView` for subtle `y: 20`, `opacity: 0` to `y: 0`, `opacity: 1` reveals on scroll. Keep duration around 0.6s to 0.8s with an easeOut curve.",
+    "micro_interactions": "Buttons scale down slightly on tap (`whileTap={{ scale: 0.95 }}`). Image containers scale up image slightly on hover."
+  },
+  "accessibility": {
+    "contrast": "Ensure text meets WCAG AA standards. Gold (#C9A24B) against Navy (#0A1226) provides excellent contrast.",
+    "focus": "focus:ring-2 focus:ring-[#C9A24B] focus:outline-none for all interactive elements.",
+    "testing": "All interactive and key informational elements MUST include a `data-testid` attribute (e.g., `data-testid=\"book-appointment-cta\"`)."
+  },
+  "media": {
+    "image_urls": {
+      "logo": {
+        "url": "https://customer-assets-39nsmqrw.emergentagent.net/job_motion-axis/artifacts/hij0szp3_image.png",
+        "category": "Brand",
+        "description": "Motion Axis main logo (navy+gold MA monogram)"
+      },
+      "pain_relief_graphic": {
+        "url": "https://customer-assets-39nsmqrw.emergentagent.net/job_motion-axis/artifacts/142b667e_image.png",
+        "category": "Section - Pain Relief",
+        "description": "6 body-pain areas graphic"
+      },
+      "who_we_help_graphic": {
+        "url": "https://customer-assets-39nsmqrw.emergentagent.net/job_motion-axis/artifacts/340pynwm_image.png",
+        "category": "Section - Who We Help",
+        "description": "Who We Help grid graphic"
+      },
+      "clinic_treatment_1": {
+        "url": "https://images.unsplash.com/photo-1540205895360-4ad4cffb3aa8?crop=entropy&cs=srgb&fm=jpg&ixid=M3w4NjA4Mzl8MHwxfHNlYXJjaHwzfHxwaHlzaW90aGVyYXBpc3QlMjB0cmVhdGluZyUyMHBhdGllbnR8ZW58MHx8fHwxNzg1MjkyMzk2fDA&ixlib=rb-4.1.0&q=85",
+        "category": "Photography",
+        "description": "Physiotherapist pressing patient's back. Use for Manifesto or About Section."
+      },
+      "clinic_treatment_2": {
+        "url": "https://images.unsplash.com/photo-1706353399656-210cca727a33?crop=entropy&cs=srgb&fm=jpg&ixid=M3w4NjA4Mzl8MHwxfHNlYXJjaHwyfHxwaHlzaW90aGVyYXBpc3QlMjB0cmVhdGluZyUyMHBhdGllbnR8ZW58MHx8fHwxNzg1MjkyMzk2fDA&ixlib=rb-4.1.0&q=85",
+        "category": "Photography",
+        "description": "Physiotherapy treatment massage. Use for Hero background (heavily darkened) or Parallax section."
+      },
+      "clinic_treatment_3": {
+        "url": "https://images.pexels.com/photos/20860588/pexels-photo-20860588.jpeg?auto=compress&cs=tinysrgb&dpr=2&h=650&w=940",
+        "category": "Photography",
+        "description": "Physiotherapist helping a patient with leg exercises. Use for Conditions Treated / Rehabilitation."
+      }
+    },
+    "rules": [
+      "NEVER use placeholder images.",
+      "Hero image overlay max opacity: bg-[#0A1226]/70 to ensure text readability while maintaining a premium dark feel.",
+      "Images should be treated deliberately: use clipped frames (e.g., slight border radius, embedded within gold-bordered containers) or spotlight treatments."
+    ]
+  },
+  "3d_libraries": {
+    "usage": "Minimal. Not strictly required for this medical-luxury context unless implementing a subtle Framer Motion 3D tilt effect on the core booking card to emphasize premium feel. Otherwise, stick to 2D parallax and cinematic motion."
+  },
+  "instructions_to_main_agent": [
+    "You are building an award-worthy marketing site and booking platform for 'Motion Axis'.",
+    "Implement a dedicated Admin Dashboard routing (e.g., /admin) to view/manage bookings. Keep it clean, using the same dark/gold theme but optimized for data density (refer to Phase 2 Dashboards rules: compact spacing, Shadcn tables).",
+    "The booking flow MUST happen ON the website. It is the primary conversion action.",
+    "Implement Lenis for smooth momentum scrolling globally.",
+    "Build the Kinetic Hero: Use framer-motion to create a staggered, masked line-by-line reveal of the tagline ('RESTORE MOVEMENT.', 'RELIEVE PAIN.', 'REBUILD STRENGTH.').",
+    "Include a slow, continuous editorial marquee (use react-fast-marquee) displaying the core values or conditions treated, styled with serif font and gold color.",
+    "Implement the 'Manifesto' section with massive serif numbers aligned to the left of each point.",
+    "Use Lucide-react for icons, keeping them sparse and elegant.",
+    "Strictly adhere to the color tokens provided. Do not invent new shades of blue or gold."
+  ],
+  "UNIVERSAL GUIDELINES FOR MAIN AGENT": [
+    "You tend to converge toward generic, 'on distribution' outputs. Avoid this: make creative, distinctive frontends that surprise and delight.",
+    "Dark colors look good when used independently without gradients. DO NOT use dark colors as gradients.",
+    "Don't make generic centered layouts, simplistic gradients, and uniform styling.",
+    "Create depth through layered design elements with z-index hierarchy.",
+    "Use glass-morphism effects with backdrop filters (12-24px blur) for sticky navs and overlays.",
+    "You MUST NOT apply universal transition (e.g., `transition: all`). Always add transitions for specific properties.",
+    "You MUST NOT center align the app container, i.e., do not add `.App { text-align: center; }` in the css file.",
+    "Always use modern button styles like pill-shaped, or sharp button with interaction animations & color relevant to the app style.",
+    "NEVER use AI assistant Emoji characters like 🤖🧠💭💡🔮🎯 etc. for icons.",
+    "Every interaction needs micro-animations - hover states, transitions, parallax effects, and entrance animations. Static = dead.",
+    "Use 2-3x more spacing than feels comfortable. Cramped designs look cheap.",
+    "Subtle grain textures, noise overlays, custom cursors, selection states, and loading animations: separates good from extraordinary.",
+    "Prioritize using pre-existing components from src/components/ui when applicable.",
+    "Use `sonner` for toasts. Sonner component are located in `/app/src/components/ui/sonner.tsx`."
+  ]
+}
