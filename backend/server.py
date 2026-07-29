@@ -11,10 +11,12 @@ from datetime import datetime, timezone, timedelta, date
 
 import bcrypt
 import jwt
-from fastapi import FastAPI, APIRouter, HTTPException, Depends, Request
+from fastapi import FastAPI, APIRouter, HTTPException, Depends, Request, UploadFile, File, Form
+from fastapi.responses import Response, StreamingResponse
 from fastapi.security import HTTPBearer, HTTPAuthorizationCredentials
 from starlette.middleware.cors import CORSMiddleware
-from motor.motor_asyncio import AsyncIOMotorClient
+from motor.motor_asyncio import AsyncIOMotorClient, AsyncIOMotorGridFSBucket
+from bson import ObjectId
 from pydantic import BaseModel, Field, EmailStr
 from typing import List, Optional
 
@@ -24,6 +26,7 @@ from typing import List, Optional
 mongo_url = os.environ['MONGO_URL']
 client = AsyncIOMotorClient(mongo_url)
 db = client[os.environ['DB_NAME']]
+fs_bucket = AsyncIOMotorGridFSBucket(db, bucket_name="testimonial_videos")
 
 JWT_SECRET = os.environ['JWT_SECRET']
 JWT_ALGORITHM = "HS256"
@@ -159,8 +162,10 @@ class Testimonial(BaseModel):
     id: str = Field(default_factory=lambda: str(uuid.uuid4()))
     name: str
     role: str = ""
-    text: str
+    text: str = ""
     rating: int = Field(default=5, ge=1, le=5)
+    video_id: Optional[str] = None
+    video_type: Optional[str] = None
     created_at: str = Field(default_factory=lambda: datetime.now(timezone.utc).isoformat())
 
 
@@ -214,10 +219,59 @@ async def create_booking(payload: BookingCreate):
     return booking
 
 
-@api_router.get("/testimonials", response_model=List[Testimonial])
+@api_router.get("/testimonials")
 async def get_testimonials():
     docs = await db.testimonials.find({}, {"_id": 0}).sort("created_at", -1).to_list(100)
+    for d in docs:
+        d["video_url"] = f"/api/testimonials/{d['id']}/video" if d.get("video_id") else None
     return docs
+
+
+@api_router.get("/testimonials/{testimonial_id}/video")
+async def stream_testimonial_video(testimonial_id: str, request: Request):
+    doc = await db.testimonials.find_one({"id": testimonial_id})
+    if not doc or not doc.get("video_id"):
+        raise HTTPException(status_code=404, detail="Video not found")
+
+    file_id = ObjectId(doc["video_id"])
+    finfo = await db["testimonial_videos.files"].find_one({"_id": file_id})
+    if not finfo:
+        raise HTTPException(status_code=404, detail="Video file missing")
+
+    file_size = finfo["length"]
+    content_type = doc.get("video_type") or "video/mp4"
+    range_header = request.headers.get("range")
+
+    if range_header:
+        # e.g. "bytes=0-" or "bytes=1000-2000"
+        try:
+            units, rng = range_header.split("=")
+            start_s, end_s = rng.split("-")
+            start = int(start_s) if start_s else 0
+            end = int(end_s) if end_s else file_size - 1
+        except Exception:
+            start, end = 0, file_size - 1
+        end = min(end, file_size - 1)
+        start = min(start, end)
+        length = end - start + 1
+        stream = await fs_bucket.open_download_stream(file_id)
+        try:
+            stream.seek(start)
+            data = await stream.read(length)
+        finally:
+            pass
+        headers = {
+            "Content-Range": f"bytes {start}-{end}/{file_size}",
+            "Accept-Ranges": "bytes",
+            "Content-Length": str(len(data)),
+            "Cache-Control": "public, max-age=86400",
+        }
+        return Response(content=data, status_code=206, headers=headers, media_type=content_type)
+
+    stream = await fs_bucket.open_download_stream(file_id)
+    data = await stream.read()
+    headers = {"Accept-Ranges": "bytes", "Cache-Control": "public, max-age=86400"}
+    return Response(content=data, headers=headers, media_type=content_type)
 
 
 @api_router.post("/contact", response_model=Contact)
@@ -327,17 +381,42 @@ async def delete_block(block_id: str, admin: dict = Depends(get_current_admin)):
 
 # ---- Testimonials management ----
 @api_router.post("/admin/testimonials", response_model=Testimonial)
-async def create_testimonial(payload: TestimonialCreate, admin: dict = Depends(get_current_admin)):
-    t = Testimonial(**payload.model_dump())
+async def create_testimonial(
+    name: str = Form(...),
+    role: str = Form(""),
+    text: str = Form(""),
+    rating: int = Form(5),
+    video: Optional[UploadFile] = File(None),
+    admin: dict = Depends(get_current_admin),
+):
+    video_id = None
+    video_type = None
+    if video is not None:
+        if not (video.content_type or "").startswith("video/"):
+            raise HTTPException(status_code=400, detail="Please upload a valid video file")
+        data = await video.read()
+        if len(data) > 100 * 1024 * 1024:
+            raise HTTPException(status_code=400, detail="Video too large (max 100MB)")
+        gid = await fs_bucket.upload_from_stream(video.filename or "reel.mp4", data)
+        video_id = str(gid)
+        video_type = video.content_type
+    rating = max(1, min(5, int(rating)))
+    t = Testimonial(name=name, role=role, text=text, rating=rating, video_id=video_id, video_type=video_type)
     await db.testimonials.insert_one(t.model_dump())
     return t
 
 
 @api_router.delete("/admin/testimonials/{testimonial_id}")
 async def delete_testimonial(testimonial_id: str, admin: dict = Depends(get_current_admin)):
-    res = await db.testimonials.delete_one({"id": testimonial_id})
-    if res.deleted_count == 0:
+    doc = await db.testimonials.find_one({"id": testimonial_id})
+    if not doc:
         raise HTTPException(status_code=404, detail="Testimonial not found")
+    if doc.get("video_id"):
+        try:
+            await fs_bucket.delete(ObjectId(doc["video_id"]))
+        except Exception as e:
+            logger.warning(f"GridFS delete failed: {e}")
+    await db.testimonials.delete_one({"id": testimonial_id})
     return {"ok": True}
 
 

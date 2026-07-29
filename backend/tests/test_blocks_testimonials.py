@@ -140,7 +140,8 @@ class TestTestimonials:
 
     def test_create_get_delete_flow(self, s, auth_headers):
         payload = {"name": "TEST_Patient", "role": "TEST_Cond", "text": "TEST_amazing recovery", "rating": 4}
-        r = s.post(f"{API}/admin/testimonials", json=payload, headers=auth_headers)
+        # Endpoint now uses multipart Form (video optional)
+        r = s.post(f"{API}/admin/testimonials", data=payload, headers=auth_headers)
         assert r.status_code == 200, r.text
         created = r.json()
         assert created["name"] == payload["name"]

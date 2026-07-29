@@ -31,6 +31,8 @@ export const safeStorage = {
 
 export const api = axios.create({ baseURL: API });
 
+export const mediaUrl = (path) => (path ? `${BACKEND_URL}${path}` : "");
+
 api.interceptors.request.use((config) => {
   const token = safeStorage.get("ma_token");
   if (token) config.headers.Authorization = `Bearer ${token}`;

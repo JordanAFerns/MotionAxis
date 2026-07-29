@@ -1,21 +1,87 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { useNavigate } from "react-router-dom";
 import { motion, useScroll, useTransform } from "framer-motion";
 import Marquee from "react-fast-marquee";
 import { toast } from "sonner";
 import {
   ArrowUpRight, Activity, HeartPulse, Brain, Baby, Bone, Waves,
-  Quote, ChevronRight,
+  Quote, ChevronRight, Volume2, VolumeX, Play,
 } from "lucide-react";
 import { Navbar } from "@/components/Navbar";
 import { Footer } from "@/components/Footer";
 import { SpineDivider } from "@/components/SpineDivider";
 import { Reveal, MaskLine, Overline } from "@/components/Reveal";
-import { api, IMG } from "@/lib/api";
+import { api, IMG, mediaUrl } from "@/lib/api";
 
 const iconMap = {
   spine: Waves, activity: Activity, "heart-pulse": HeartPulse,
   brain: Brain, baby: Baby, bone: Bone,
+};
+
+// Instagram Reel-style testimonial video card
+const ReelCard = ({ t, index }) => {
+  const videoRef = useRef(null);
+  const [muted, setMuted] = useState(true);
+  const [playing, setPlaying] = useState(true);
+
+  const toggleSound = (e) => {
+    e.stopPropagation();
+    const v = videoRef.current;
+    if (!v) return;
+    v.muted = !v.muted;
+    setMuted(v.muted);
+    if (v.paused) v.play().catch(() => {});
+  };
+
+  const togglePlay = () => {
+    const v = videoRef.current;
+    if (!v) return;
+    if (v.paused) { v.play().catch(() => {}); setPlaying(true); }
+    else { v.pause(); setPlaying(false); }
+  };
+
+  return (
+    <div
+      className="relative rounded-2xl overflow-hidden border border-gold/20 aspect-[9/16] bg-black group cursor-pointer"
+      onClick={togglePlay}
+      data-testid={`testimonial-reel-${index}`}
+    >
+      <video
+        ref={videoRef}
+        src={mediaUrl(t.video_url)}
+        className="w-full h-full object-cover"
+        autoPlay
+        muted
+        loop
+        playsInline
+        preload="metadata"
+        data-testid={`reel-video-${index}`}
+      />
+      <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-transparent to-black/10 pointer-events-none" />
+
+      {!playing && (
+        <div className="absolute inset-0 flex items-center justify-center">
+          <div className="w-14 h-14 rounded-full bg-gold/90 text-navy flex items-center justify-center">
+            <Play size={24} fill="currentColor" />
+          </div>
+        </div>
+      )}
+
+      <button
+        onClick={toggleSound}
+        className="absolute top-3 right-3 w-9 h-9 rounded-full bg-black/50 backdrop-blur text-white flex items-center justify-center hover:bg-gold hover:text-navy transition-colors"
+        data-testid={`reel-mute-${index}`}
+        aria-label={muted ? "Unmute" : "Mute"}
+      >
+        {muted ? <VolumeX size={16} /> : <Volume2 size={16} />}
+      </button>
+
+      <div className="absolute bottom-0 inset-x-0 p-4">
+        <div className="font-serif text-lg leading-tight">{t.name}</div>
+        {t.role && <div className="text-gold text-xs mt-0.5">{t.role}</div>}
+      </div>
+    </div>
+  );
 };
 
 const painAreas = ["Neck Pain", "Low Back Pain", "Shoulder Pain", "Knee Pain", "Ankle Pain", "Elbow Pain"];
@@ -136,34 +202,10 @@ export default function Home() {
         <Marquee speed={40} gradient={false} autoFill>
           {painAreas.concat(["Sports Injuries", "Neuro Rehab", "Posture Correction"]).map((t, i) => (
             <span key={i} className="font-serif text-2xl sm:text-3xl text-white/80 mx-16 flex items-center gap-16">
-              {t} <span className="text-gold text-lg">✦</span>
+              {t} <Activity className="text-gold" size={20} strokeWidth={2.4} />
             </span>
           ))}
         </Marquee>
-      </section>
-
-      {/* Approach / Manifesto */}
-      <section id="approach" className="relative z-10 max-w-[1400px] mx-auto px-5 sm:px-8 py-28 sm:py-36">
-        <Reveal><Overline>The Motion Axis Method</Overline></Reveal>
-        <Reveal delay={0.1}>
-          <h2 className="font-serif text-4xl sm:text-6xl tracking-tight mt-5 max-w-3xl leading-tight">
-            A deliberate path from pain to <span className="text-gold italic">peak movement</span>.
-          </h2>
-        </Reveal>
-
-        <div className="mt-20 space-y-2">
-          {manifesto.map((m, i) => (
-            <Reveal key={m.n} delay={i * 0.05}>
-              <div className="group grid md:grid-cols-12 gap-4 md:gap-8 items-baseline py-8 border-t border-gold/15 hover:border-gold/40 transition-colors duration-500">
-                <span className="md:col-span-3 font-serif text-6xl sm:text-7xl text-gold/40 group-hover:text-gold transition-colors duration-500">
-                  {m.n}
-                </span>
-                <h3 className="md:col-span-3 font-serif text-3xl sm:text-4xl">{m.t}</h3>
-                <p className="md:col-span-6 text-white/60 text-lg leading-relaxed">{m.d}</p>
-              </div>
-            </Reveal>
-          ))}
-        </div>
       </section>
 
       {/* Services */}
@@ -186,11 +228,11 @@ export default function Home() {
             </Reveal>
           </div>
 
-          <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-6">
+          <div className="flex gap-6 overflow-x-auto pb-4 snap-x snap-mandatory -mx-5 px-5 sm:mx-0 sm:px-1" data-testid="services-scroller">
             {services.map((s, i) => {
               const Icon = iconMap[s.icon] || Activity;
               return (
-                <Reveal key={s.id} delay={(i % 3) * 0.08}>
+                <Reveal key={s.id} delay={(i % 3) * 0.08} className="snap-start shrink-0 w-[80%] sm:w-[340px]">
                   <div className="group h-full p-8 rounded-2xl bg-navy border border-gold/20 hover:border-gold/50 hover:-translate-y-1 transition-[transform,border-color] duration-500" data-testid={`service-card-${s.id}`}>
                     <div className="w-14 h-14 rounded-full border border-gold/40 flex items-center justify-center text-gold group-hover:bg-gold group-hover:text-navy transition-colors duration-500">
                       <Icon size={24} />
@@ -276,24 +318,56 @@ export default function Home() {
         </div>
       </section>
 
-      {/* Testimonials */}
+      {/* Testimonials — Instagram Reel style video cards */}
       <section className="relative z-10 max-w-[1400px] mx-auto px-5 sm:px-8 py-28 sm:py-36">
-        <Reveal><Overline>Patient Results</Overline></Reveal>
-        <Reveal delay={0.1}>
-          <h2 className="font-serif text-4xl sm:text-6xl tracking-tight mt-5 leading-tight max-w-2xl">
-            Movement, restored.
-          </h2>
-        </Reveal>
-        <div className="grid md:grid-cols-3 gap-6 mt-16">
+        <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-4">
+          <div>
+            <Reveal><Overline>Patient Results</Overline></Reveal>
+            <Reveal delay={0.1}>
+              <h2 className="font-serif text-4xl sm:text-6xl tracking-tight mt-5 leading-tight max-w-2xl">
+                Movement, restored.
+              </h2>
+            </Reveal>
+          </div>
+          <Reveal delay={0.15}>
+            <span className="text-white/40 text-sm">Swipe to watch &rarr;</span>
+          </Reveal>
+        </div>
+        <div className="flex gap-5 overflow-x-auto pb-4 snap-x snap-mandatory -mx-5 px-5 sm:mx-0 sm:px-1 mt-12" data-testid="testimonials-scroller">
           {testimonials.map((t, i) => (
-            <Reveal key={t.id || t.name} delay={i * 0.1}>
-              <div className="h-full p-8 rounded-2xl border border-gold/20 hover:border-gold/40 transition-colors duration-500" data-testid={`testimonial-${i}`}>
-                <Quote className="text-gold" size={32} />
-                <p className="font-serif text-2xl leading-snug mt-6 text-white/90">&ldquo;{t.text}&rdquo;</p>
-                <div className="mt-8 pt-6 border-t border-gold/15">
-                  <div className="font-semibold">{t.name}</div>
-                  <div className="text-gold text-sm mt-1">{t.role}</div>
+            <Reveal key={t.id || t.name} delay={(i % 3) * 0.08} className="snap-start shrink-0 w-[260px] sm:w-[280px]">
+              {t.video_url ? (
+                <ReelCard t={t} index={i} />
+              ) : (
+                <div className="h-full min-h-[380px] p-8 rounded-2xl border border-gold/20 flex flex-col" data-testid={`testimonial-${i}`}>
+                  <Quote className="text-gold" size={30} />
+                  <p className="font-serif text-xl leading-snug mt-5 text-white/90 flex-1">&ldquo;{t.text}&rdquo;</p>
+                  <div className="mt-6 pt-5 border-t border-gold/15">
+                    <div className="font-semibold">{t.name}</div>
+                    <div className="text-gold text-sm mt-1">{t.role}</div>
+                  </div>
                 </div>
+              )}
+            </Reveal>
+          ))}
+        </div>
+      </section>
+
+      {/* Approach / Method — compact, secondary */}
+      <section id="approach" className="relative z-10 max-w-[1400px] mx-auto px-5 sm:px-8 pt-4 pb-20 sm:pb-24">
+        <Reveal>
+          <div className="flex items-center gap-4 mb-8">
+            <Overline>The Motion Axis Method</Overline>
+            <div className="h-px flex-1 bg-gold/15" />
+          </div>
+        </Reveal>
+        <div className="grid grid-cols-2 md:grid-cols-4 gap-3 sm:gap-4">
+          {manifesto.map((m, i) => (
+            <Reveal key={m.n} delay={i * 0.05}>
+              <div className="h-full p-5 rounded-xl border border-gold/15 hover:border-gold/40 transition-colors duration-400" data-testid={`method-step-${i}`}>
+                <div className="font-serif text-2xl text-gold/50">{m.n}</div>
+                <div className="font-serif text-lg mt-1">{m.t}</div>
+                <p className="text-white/50 text-sm mt-2 leading-relaxed">{m.d}</p>
               </div>
             </Reveal>
           ))}

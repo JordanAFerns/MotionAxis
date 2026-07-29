@@ -5,7 +5,7 @@ import {
   LogOut, CalendarCheck, Clock, CheckCircle2, Users, Trash2, Mail, Ban, Star, Plus, CalendarOff,
 } from "lucide-react";
 import { useAuth } from "@/context/AuthContext";
-import { api, LOGO_URL } from "@/lib/api";
+import { api, LOGO_URL, mediaUrl } from "@/lib/api";
 
 const TIME_SLOTS = ["09:00", "10:00", "11:00", "12:00", "14:00", "15:00", "16:00", "17:00", "18:00"];
 
@@ -38,6 +38,8 @@ export default function AdminDashboard() {
   const [filter, setFilter] = useState("all");
   const [blockForm, setBlockForm] = useState({ date: "", time: "all" });
   const [tForm, setTForm] = useState({ name: "", role: "", text: "", rating: 5 });
+  const [tVideo, setTVideo] = useState(null);
+  const [uploading, setUploading] = useState(false);
 
   useEffect(() => {
     if (!loading && !user) navigate("/admin/login");
@@ -91,14 +93,27 @@ export default function AdminDashboard() {
 
   const addTestimonial = async (e) => {
     e.preventDefault();
-    if (!tForm.name || !tForm.text) return;
+    if (!tForm.name || !tVideo) return;
+    const fd = new FormData();
+    fd.append("name", tForm.name);
+    fd.append("role", tForm.role);
+    fd.append("text", tForm.text);
+    fd.append("rating", String(tForm.rating));
+    fd.append("video", tVideo);
+    setUploading(true);
     try {
-      await api.post("/admin/testimonials", tForm);
-      toast.success("Testimonial published");
+      await api.post("/admin/testimonials", fd, {
+        headers: { "Content-Type": "multipart/form-data" },
+      });
+      toast.success("Reel published");
       setTForm({ name: "", role: "", text: "", rating: 5 });
+      setTVideo(null);
       loadAll();
-    } catch {
-      toast.error("Could not add testimonial");
+    } catch (err) {
+      const d = err?.response?.data?.detail;
+      toast.error(typeof d === "string" ? d : "Could not add testimonial");
+    } finally {
+      setUploading(false);
     }
   };
 
@@ -275,7 +290,7 @@ export default function AdminDashboard() {
         {tab === "testimonials" && (
           <div className="grid lg:grid-cols-2 gap-8" data-testid="testimonials-panel">
             <form onSubmit={addTestimonial} className="p-6 rounded-2xl bg-navy-light border border-gold/20 h-fit space-y-5" data-testid="testimonial-form">
-              <div className="flex items-center gap-2 text-gold"><Plus size={18} /> Add a testimonial</div>
+              <div className="flex items-center gap-2 text-gold"><Plus size={18} /> Add a video reel</div>
               <div>
                 <label className="text-sm text-white/60">Patient name</label>
                 <input
@@ -295,9 +310,19 @@ export default function AdminDashboard() {
                 />
               </div>
               <div>
-                <label className="text-sm text-white/60">Testimonial</label>
+                <label className="text-sm text-white/60">Video reel (vertical 9:16 works best)</label>
+                <input
+                  type="file" accept="video/*" required
+                  onChange={(e) => setTVideo(e.target.files?.[0] || null)}
+                  className="w-full mt-2 text-sm text-white/70 file:mr-4 file:py-2.5 file:px-4 file:rounded-full file:border-0 file:bg-gold file:text-navy file:font-semibold file:cursor-pointer hover:file:bg-gold-bright"
+                  data-testid="testimonial-video"
+                />
+                {tVideo && <p className="text-white/45 text-xs mt-2">{tVideo.name} · {(tVideo.size / (1024 * 1024)).toFixed(1)} MB</p>}
+              </div>
+              <div>
+                <label className="text-sm text-white/60">Caption (optional)</label>
                 <textarea
-                  required rows={4} value={tForm.text}
+                  rows={2} value={tForm.text}
                   onChange={(e) => setTForm({ ...tForm, text: e.target.value })}
                   className="w-full mt-2 bg-navy-elevated border border-gold/20 rounded-lg px-4 py-3 focus:border-gold outline-none transition-colors resize-none"
                   data-testid="testimonial-text"
@@ -313,24 +338,31 @@ export default function AdminDashboard() {
                   ))}
                 </div>
               </div>
-              <button type="submit" className="w-full py-3 rounded-full bg-gold text-navy font-semibold hover:bg-gold-bright transition-colors" data-testid="testimonial-submit">
-                Publish Testimonial
+              <button type="submit" disabled={uploading || !tVideo} className="w-full py-3 rounded-full bg-gold text-navy font-semibold hover:bg-gold-bright transition-colors disabled:opacity-50 disabled:cursor-not-allowed" data-testid="testimonial-submit">
+                {uploading ? "Uploading…" : "Publish Reel"}
               </button>
             </form>
 
             <div className="space-y-3" data-testid="testimonials-list">
-              <h3 className="font-serif text-xl">Published testimonials</h3>
-              {testimonials.length === 0 && <p className="text-white/40 py-6">None yet. Add your first patient testimonial.</p>}
+              <h3 className="font-serif text-xl">Published reels</h3>
+              {testimonials.length === 0 && <p className="text-white/40 py-6">None yet. Upload your first patient reel.</p>}
               {testimonials.map((t) => (
-                <div key={t.id} className="p-5 rounded-xl bg-navy-light border border-gold/20" data-testid={`testimonial-row-${t.id}`}>
-                  <div className="flex items-center justify-between">
-                    <div className="flex items-center gap-1">
-                      {Array.from({ length: t.rating || 5 }).map((_, i) => <Star key={i} size={14} className="text-gold fill-gold" />)}
+                <div key={t.id} className="p-4 rounded-xl bg-navy-light border border-gold/20 flex gap-4" data-testid={`testimonial-row-${t.id}`}>
+                  {t.video_url ? (
+                    <video src={mediaUrl(t.video_url)} className="w-16 h-24 object-cover rounded-lg bg-black shrink-0" muted playsInline preload="metadata" />
+                  ) : (
+                    <div className="w-16 h-24 rounded-lg bg-navy-elevated shrink-0 flex items-center justify-center text-gold/40"><Star size={18} /></div>
+                  )}
+                  <div className="flex-1 min-w-0">
+                    <div className="flex items-center justify-between">
+                      <div className="flex items-center gap-1">
+                        {Array.from({ length: t.rating || 5 }).map((_, i) => <Star key={i} size={13} className="text-gold fill-gold" />)}
+                      </div>
+                      <button onClick={() => removeTestimonial(t.id)} className="p-2 rounded-lg text-white/40 hover:text-red-400 transition-colors" data-testid={`delete-testimonial-${t.id}`}><Trash2 size={16} /></button>
                     </div>
-                    <button onClick={() => removeTestimonial(t.id)} className="p-2 rounded-lg text-white/40 hover:text-red-400 transition-colors" data-testid={`delete-testimonial-${t.id}`}><Trash2 size={16} /></button>
+                    <div className="mt-2 text-sm"><span className="font-semibold">{t.name}</span>{t.role && <span className="text-gold"> · {t.role}</span>}</div>
+                    {t.text && <p className="text-white/55 text-sm mt-1 line-clamp-2">{t.text}</p>}
                   </div>
-                  <p className="text-white/70 mt-3 leading-relaxed">&ldquo;{t.text}&rdquo;</p>
-                  <div className="mt-3 text-sm"><span className="font-semibold">{t.name}</span>{t.role && <span className="text-gold"> · {t.role}</span>}</div>
                 </div>
               ))}
             </div>

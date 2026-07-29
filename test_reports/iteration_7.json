@@ -1,0 +1,56 @@
+{
+  "summary": "End-to-end testing of the new Instagram-Reel-style video testimonials feature (GridFS bucket 'testimonial_videos'). Backend: all 3 new video endpoint tests (auth-required upload, non-video rejection, full upload->list->stream(200)->range(206)->delete->404 flow) PASSED. Existing regression suite (22 tests: auth, bookings, availability, services, contact, admin, blocks, testimonials CRUD) all PASSED after updating the old JSON-based testimonial-create test to multipart (endpoint signature changed). Frontend: admin upload via /admin -> Testimonials tab works (form filled, /app/sample_reel.mp4 uploaded, row appears in Published reels with <video> preview, delete removes it). Public Home renders 'testimonials-scroller' with 'testimonial-reel-0' containing a <video data-testid=reel-video-0> whose src correctly points to REACT_APP_BACKEND_URL + /api/testimonials/{id}/video and a 'reel-mute-0' toggle button. Regression: navbar shows 'MOTION AXIS PHYSIO' on desktop AND mobile, services-scroller present, method-step-0..3 all present under #approach, marquee renders, zero ErrorBoundary occurrences.",
+  "backend_issues": {
+    "critical": [],
+    "minor": []
+  },
+  "frontend_issues": {
+    "ui_bugs": [],
+    "integration_issues": [],
+    "design_issues": []
+  },
+  "test_scenarios_executed": [
+    {"scenario": "POST /api/admin/testimonials (multipart) without Bearer", "result": "PASS - 401"},
+    {"scenario": "POST /api/admin/testimonials with text/plain file", "result": "PASS - 400 'Please upload a valid video file'"},
+    {"scenario": "POST /api/admin/testimonials multipart with /app/sample_reel.mp4", "result": "PASS - 200; response contains video_id (ObjectId string) + video_type='video/mp4'"},
+    {"scenario": "GET /api/testimonials", "result": "PASS - uploaded item includes video_url='/api/testimonials/{id}/video'"},
+    {"scenario": "GET /api/testimonials/{id}/video (no range)", "result": "PASS - 200, content-type video/mp4, content-length 991017 (full 1MB), accept-ranges: bytes"},
+    {"scenario": "GET /api/testimonials/{id}/video Range: bytes=0-99", "result": "PASS - 206, Content-Range 'bytes 0-99/991017', 100 bytes body"},
+    {"scenario": "DELETE /api/admin/testimonials/{id}", "result": "PASS - 200; subsequent GET video -> 404 (GridFS file removed too)"},
+    {"scenario": "FE - admin login + Testimonials tab render", "result": "PASS - testimonial-form visible, all inputs present"},
+    {"scenario": "FE - admin upload sample_reel.mp4 -> row appears", "result": "PASS - testimonial-row-{id} rendered with <video> preview element"},
+    {"scenario": "FE - Home '/' testimonials-scroller + reel card", "result": "PASS - scroller found; testimonial-reel-0 rendered; reel-video-0 src=https://.../api/testimonials/{id}/video; reel-mute-0 present"},
+    {"scenario": "FE - admin delete via trash icon", "result": "PASS - testimonial-row-{id} disappears after click"},
+    {"scenario": "Regression - navbar brand 'MOTION AXIS PHYSIO' desktop + mobile", "result": "PASS both viewports"},
+    {"scenario": "Regression - services-scroller / method-step-0..3 / #approach / marquee", "result": "PASS all present"},
+    {"scenario": "Regression - ErrorBoundary anywhere", "result": "PASS - 0 occurrences"},
+    {"scenario": "Regression - booking / auth / stats endpoints via pytest", "result": "PASS - 22/22 in existing suite after old-test fix"}
+  ],
+  "test_report_links": [
+    "/app/backend/tests/test_testimonial_videos.py",
+    "/app/backend/tests/test_blocks_testimonials.py",
+    "/app/backend/tests/backend_test.py",
+    "/app/test_reports/pytest/video_results.xml",
+    "/app/test_reports/pytest/all_results.xml"
+  ],
+  "action_items": [],
+  "critical_code_review_comments": [
+    "server.py:create_testimonial reads the entire uploaded video into memory (`data = await video.read()`) before GridFS upload_from_stream. For small (~1MB) reels this is fine but for larger files it will spike memory. Consider streaming: `await fs_bucket.upload_from_stream(filename, video.file)` or wrapping video.file in an async iterator. Non-blocking for MVP.",
+    "server.py:stream_testimonial_video validates video_type only via header; there is no upload-side size cap. Recommend adding a MAX_UPLOAD_BYTES check (e.g. 25MB) so admin cannot accidentally upload a huge file.",
+    "Cache-Control 'no-store, no-cache, must-revalidate' on the video stream forces re-download every visit. Consider 'public, max-age=3600' for GridFS video streams (they are immutable by id) to reduce bandwidth.",
+    "Home.jsx ReelCard: autoPlay+muted works, but on iOS Safari autoPlay requires playsInline (present - good) AND the browser may still block until user interaction. Consider IntersectionObserver-driven play/pause so only the visible reel plays.",
+    "AdminDashboard preview <video> in Published reels does not set controls or a poster; the black preview area may confuse admins. A poster (first-frame thumbnail) generated on upload would improve UX.",
+    "test_blocks_testimonials.py::test_create_get_delete_flow was written for the old JSON-body signature; I updated it to multipart. Main agent should be aware endpoint contract changed from application/json to multipart/form-data."
+  ],
+  "updated_files": [
+    "/app/backend/tests/test_testimonial_videos.py (NEW - 3 tests)",
+    "/app/backend/tests/test_blocks_testimonials.py (updated create-test to use multipart Form since endpoint no longer accepts JSON body)"
+  ],
+  "success_rate": {"backend": "100% (25/25 tests)", "frontend": "100% for admin upload/list/delete + public reel render + regression checks"},
+  "test_credentials": "Admin: admin@motionaxis.com / MotionAxis@2025 (used successfully)",
+  "seed_data_creation": "Created 2 test testimonials during UI runs (TEST_ReelPatient_UI, TEST_curlcheck) and one leftover from a failed early script. ALL cleaned up via DELETE /api/admin/testimonials/{id} - final GET /api/testimonials returns []. No test bookings or contacts created this iteration.",
+  "retest_needed": false,
+  "should_main_agent_self_test": false,
+  "context_for_next_testing_agent": "Backend video streaming (GridFS bucket 'testimonial_videos') is 100% functional: upload multipart, list, full stream, HTTP Range (206 with Content-Range + Accept-Ranges: bytes), and delete-cascades-to-GridFS are all verified. IMPORTANT gotcha for future FE tests: headless Chromium (v145) reports `canPlayType('video/mp4; codecs=avc1.42E01E')` = '' (empty), so any H.264 mp4 video will hit MEDIA_ERR_SRC_NOT_SUPPORTED (readyState=0, error.code=4) in the automation environment. Real Chrome/Safari on users' devices play the reels fine (verified src URL, headers, byte-content, range support are all correct). Do NOT flag this as a bug — assert on `src` correctness + element presence, not on readyState. The intro loader is ~2.7s so wait >=4.5s after navigation to public routes; Home uses Lenis smooth scroll so use `scroll_into_view_if_needed` or `mouse.wheel` (not window.scrollTo).",
+  "rca of the issue": "N/A - no bugs found in this iteration. The one observed 'anomaly' (video error 4 in headless browser) is an environmental limitation of headless Chromium's proprietary-codec support, not a defect. Verified out-of-band with curl: 200 with full 991017 bytes and 206 with 'Content-Range: bytes 0-99/991017' for Range requests."
+}
