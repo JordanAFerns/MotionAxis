@@ -16,16 +16,28 @@ function SmoothScroll() {
   useEffect(() => {
     // Disable Lenis inside admin (data-dense) area
     if (location.pathname.startsWith("/admin")) return;
-    const lenis = new Lenis({ duration: 1.1, smoothWheel: true });
+    let lenis;
     let raf;
-    const loop = (t) => {
-      lenis.raf(t);
+    try {
+      lenis = new Lenis({ duration: 1.1, smoothWheel: true });
+      const loop = (t) => {
+        lenis.raf(t);
+        raf = requestAnimationFrame(loop);
+      };
       raf = requestAnimationFrame(loop);
-    };
-    raf = requestAnimationFrame(loop);
+    } catch (e) {
+      // Smooth scroll is a progressive enhancement — never let it crash the app.
+      console.warn("Lenis smooth scroll disabled:", e);
+    }
     return () => {
-      cancelAnimationFrame(raf);
-      lenis.destroy();
+      if (raf) cancelAnimationFrame(raf);
+      if (lenis) {
+        try {
+          lenis.destroy();
+        } catch (e) {
+          /* noop */
+        }
+      }
     };
   }, [location.pathname]);
   return null;
@@ -33,7 +45,13 @@ function SmoothScroll() {
 
 function ScrollTop() {
   const { pathname } = useLocation();
-  useEffect(() => window.scrollTo(0, 0), [pathname]);
+  useEffect(() => {
+    try {
+      window.scrollTo(0, 0);
+    } catch (e) {
+      /* noop */
+    }
+  }, [pathname]);
   return null;
 }
 

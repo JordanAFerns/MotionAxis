@@ -3,10 +3,36 @@ import axios from "axios";
 const BACKEND_URL = process.env.REACT_APP_BACKEND_URL;
 export const API = `${BACKEND_URL}/api`;
 
+// Storage can THROW in privacy-restricted contexts (Instagram/Facebook in-app
+// browsers, Safari "Block All Cookies", private mode). Never let it crash the app.
+export const safeStorage = {
+  get(key) {
+    try {
+      return typeof window !== "undefined" ? window.localStorage.getItem(key) : null;
+    } catch (e) {
+      return null;
+    }
+  },
+  set(key, value) {
+    try {
+      window.localStorage.setItem(key, value);
+    } catch (e) {
+      /* storage blocked — ignore */
+    }
+  },
+  remove(key) {
+    try {
+      window.localStorage.removeItem(key);
+    } catch (e) {
+      /* storage blocked — ignore */
+    }
+  },
+};
+
 export const api = axios.create({ baseURL: API });
 
 api.interceptors.request.use((config) => {
-  const token = localStorage.getItem("ma_token");
+  const token = safeStorage.get("ma_token");
   if (token) config.headers.Authorization = `Bearer ${token}`;
   return config;
 });

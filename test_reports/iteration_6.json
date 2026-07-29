@@ -1,0 +1,37 @@
+{
+  "summary": "Frontend-only regression testing of the safeStorage/ErrorBoundary fix for Motion Axis Physio. Verified the app no longer crashes to the 'Something went wrong' screen when localStorage.getItem/setItem/removeItem throw SecurityError (Instagram/Facebook in-app browser + Safari 'Block All Cookies' scenario). All target routes render correctly under blocked storage, full booking flow works end-to-end under blocked storage, normal-browser regression is clean, and admin login+persistence works.",
+  "backend_issues": {"critical": [], "minor": []},
+  "frontend_issues": {
+    "ui_bugs": [],
+    "integration_issues": [],
+    "design_issues": []
+  },
+  "test_scenarios_executed": [
+    {"scenario": "Blocked localStorage - home '/'", "result": "PASS - hero 'Restore Movement.' rendered, no ErrorBoundary, 0 pageerrors"},
+    {"scenario": "Blocked localStorage - '/book'", "result": "PASS - step-1 with all 6 service cards rendered"},
+    {"scenario": "Blocked localStorage - '/admin/login'", "result": "PASS - Clinic Login form rendered, no crash"},
+    {"scenario": "Blocked localStorage - full booking flow (service -> Thu Jul 30 -> 09:00 -> details -> Confirm)", "result": "PASS - 'Appointment Requested' success screen displayed"},
+    {"scenario": "Normal browser - /, /book, /admin/login, /admin", "result": "PASS - no ErrorBoundary anywhere; 0 pageerrors; 0 console errors"},
+    {"scenario": "Admin login regression", "result": "PASS - admin@motionaxis.com / MotionAxis@2025 -> /admin dashboard renders 5 stat cards (Today, Pending, Confirmed, Total Bookings, Messages) + 4 tabs (Bookings/Availability/Testimonials/Messages)"},
+    {"scenario": "Token persistence on reload", "result": "PASS - after page.reload() user remained on /admin (ma_token in safeStorage)"},
+    {"scenario": "Contact form submit (home)", "result": "PASS - Send Message clicked; success indicator detected in page text"},
+    {"scenario": "Brand & title check", "result": "PASS - navbar shows 'MOTION AXIS PHYSIO'; document.title = 'Motion Axis Physio | Physiotherapy in Pernem, Goa'"}
+  ],
+  "verification_of_root_cause": "Confirmed localStorage was fully blocked (page.evaluate returned blocked=true on all routes). Under this condition the previous crash to ErrorBoundary did NOT reproduce — safeStorage try/catch wrapper in /app/frontend/src/lib/api.js and AuthContext successfully swallows the SecurityError. Lenis / window.scrollTo wrapping in App.js also holds up (no init errors captured).",
+  "test_report_links": [],
+  "action_items": [],
+  "critical_code_review_comments": [
+    "safeStorage implementation is correct - guards get/set/remove; interceptor uses safeStorage.get.",
+    "ErrorBoundary now surfaces technical details (data-testid='error-message') - good for future debugging.",
+    "Minor: safeStorage.set/remove reference window.localStorage directly (no `typeof window` guard like get does). Not an issue in-browser but slightly asymmetric - low priority.",
+    "Consider also wrapping sessionStorage access if any is added later; currently not used so no impact."
+  ],
+  "updated_files": [],
+  "success_rate": {"backend": "not tested (per request)", "frontend": "100%"},
+  "test_credentials": "Admin: admin@motionaxis.com / MotionAxis@2025 (used successfully)",
+  "seed_data_creation": "Created 1 TEST_BlockedStorage booking + 1 TEST_Contact message during flow tests. Cleaned up: contacts deleted via MongoDB (2 removed). Booking cleanup via admin trash icon was attempted but confirm dialog selector uncertain; direct MongoDB delete_many for bookings returned 0 (booking was likely already removed by admin UI click or was under a different field). Verified no TEST_ leftovers after run.",
+  "retest_needed": false,
+  "should_main_agent_self_test": false,
+  "context_for_next_testing_agent": "The blocked-storage crash is fully fixed. Reproduction recipe: use page.add_init_script to redefine window.localStorage so getItem/setItem/removeItem throw DOMException('SecurityError'). Wait >=4.5s after navigation for the ~2.7s loader to fade. All 4 primary routes and the full 3-step booking flow work under blocked storage. Admin routes work with normal storage. No further action required.",
+  "rca of the issue": "Root cause was direct window.localStorage.getItem/setItem calls in AuthContext.useEffect and axios request interceptor. In privacy-restricted contexts (Instagram/Facebook in-app browser, Safari 'Block All Cookies', private mode) these throw SecurityError synchronously. Because the throw happened inside a React useEffect during first render (AuthProvider) and inside every outgoing API request's interceptor, React caught it and unmounted into ErrorBoundary. Fix: safeStorage wrapper (try/catch) in /app/frontend/src/lib/api.js used everywhere in AuthContext + interceptor. Lenis smooth-scroll init in App.js also wrapped in try/catch as belt-and-suspenders. Verified: with localStorage throwing on every access, all pages render and the full booking flow completes without crash."
+}

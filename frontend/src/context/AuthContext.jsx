@@ -1,5 +1,5 @@
 import { createContext, useContext, useState, useEffect } from "react";
-import { api } from "@/lib/api";
+import { api, safeStorage } from "@/lib/api";
 
 const AuthContext = createContext(null);
 
@@ -8,7 +8,7 @@ export const AuthProvider = ({ children }) => {
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    const token = localStorage.getItem("ma_token");
+    const token = safeStorage.get("ma_token");
     if (!token) {
       setLoading(false);
       return;
@@ -16,19 +16,19 @@ export const AuthProvider = ({ children }) => {
     api
       .get("/auth/me")
       .then((res) => setUser(res.data))
-      .catch(() => localStorage.removeItem("ma_token"))
+      .catch(() => safeStorage.remove("ma_token"))
       .finally(() => setLoading(false));
   }, []);
 
   const login = async (email, password) => {
     const { data } = await api.post("/auth/login", { email, password });
-    localStorage.setItem("ma_token", data.token);
+    safeStorage.set("ma_token", data.token);
     setUser(data.user);
     return data.user;
   };
 
   const logout = () => {
-    localStorage.removeItem("ma_token");
+    safeStorage.remove("ma_token");
     setUser(null);
   };
 
