@@ -26,7 +26,7 @@ const manifesto = [
   { n: "04", t: "Sustain", d: "Education and self-care strategies so results last long after you leave the clinic." },
 ];
 
-const testimonials = [
+const defaultTestimonials = [
   { name: "Aarav S.", text: "After months of chronic back pain, Dr. Ninoshka gave me a plan that actually worked. I'm finally pain-free.", role: "Low Back Pain" },
   { name: "Meghna R.", text: "Post-surgery recovery felt daunting until Motion Axis. The care and precision here is on another level.", role: "Post-Surgery Rehab" },
   { name: "Kabir D.", text: "My shoulder mobility is completely back. Genuinely the most attentive physiotherapy I've experienced.", role: "Shoulder Injury" },
@@ -99,11 +99,16 @@ const HeroSection = ({ navigate }) => {
 export default function Home() {
   const navigate = useNavigate();
   const [services, setServices] = useState([]);
+  const [testimonials, setTestimonials] = useState(defaultTestimonials);
   const [contact, setContact] = useState({ name: "", email: "", message: "" });
   const [sending, setSending] = useState(false);
 
   useEffect(() => {
     api.get("/services").then((r) => setServices(r.data)).catch(() => {});
+    api
+      .get("/testimonials")
+      .then((r) => { if (r.data && r.data.length) setTestimonials(r.data); })
+      .catch(() => {});
   }, []);
 
   const submitContact = async (e) => {
@@ -275,7 +280,7 @@ export default function Home() {
         </Reveal>
         <div className="grid md:grid-cols-3 gap-6 mt-16">
           {testimonials.map((t, i) => (
-            <Reveal key={t.name} delay={i * 0.1}>
+            <Reveal key={t.id || t.name} delay={i * 0.1}>
               <div className="h-full p-8 rounded-2xl border border-gold/20 hover:border-gold/40 transition-colors duration-500" data-testid={`testimonial-${i}`}>
                 <Quote className="text-gold" size={32} />
                 <p className="font-serif text-2xl leading-snug mt-6 text-white/90">&ldquo;{t.text}&rdquo;</p>

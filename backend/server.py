@@ -136,6 +136,34 @@ class Contact(BaseModel):
     created_at: str = Field(default_factory=lambda: datetime.now(timezone.utc).isoformat())
 
 
+class BlockCreate(BaseModel):
+    date: str  # YYYY-MM-DD
+    time: str = "all"  # "all" = whole day blocked, else HH:MM
+
+
+class Block(BaseModel):
+    id: str = Field(default_factory=lambda: str(uuid.uuid4()))
+    date: str
+    time: str = "all"
+    created_at: str = Field(default_factory=lambda: datetime.now(timezone.utc).isoformat())
+
+
+class TestimonialCreate(BaseModel):
+    name: str
+    role: str = ""
+    text: str
+    rating: int = 5
+
+
+class Testimonial(BaseModel):
+    id: str = Field(default_factory=lambda: str(uuid.uuid4()))
+    name: str
+    role: str = ""
+    text: str
+    rating: int = 5
+    created_at: str = Field(default_factory=lambda: datetime.now(timezone.utc).isoformat())
+
+
 # ---------------------------------------------------------------------------
 # Public routes
 # ---------------------------------------------------------------------------
@@ -155,8 +183,14 @@ async def get_availability(date: str):
         {"date": date, "status": {"$ne": "cancelled"}}, {"_id": 0, "time": 1}
     ).to_list(200)
     taken = {b["time"] for b in booked}
-    slots = [{"time": t, "available": t not in taken} for t in TIME_SLOTS]
-    return {"date": date, "slots": slots}
+    blocks = await db.blocks.find({"date": date}, {"_id": 0}).to_list(200)
+    day_blocked = any(b.get("time", "all") == "all" for b in blocks)
+    blocked_times = {b["time"] for b in blocks if b.get("time", "all") != "all"}
+    slots = [
+        {"time": t, "available": (not day_blocked) and t not in taken and t not in blocked_times}
+        for t in TIME_SLOTS
+    ]
+    return {"date": date, "slots": slots, "day_blocked": day_blocked}
 
 
 @api_router.post("/bookings", response_model=Booking)
@@ -164,6 +198,11 @@ async def create_booking(payload: BookingCreate):
     # validate slot
     if payload.time not in TIME_SLOTS:
         raise HTTPException(status_code=400, detail="Invalid time slot")
+    block = await db.blocks.find_one(
+        {"date": payload.date, "time": {"$in": ["all", payload.time]}}
+    )
+    if block:
+        raise HTTPException(status_code=409, detail="This date/time is not available. Please pick another.")
     existing = await db.bookings.find_one(
         {"date": payload.date, "time": payload.time, "status": {"$ne": "cancelled"}}
     )
@@ -173,6 +212,12 @@ async def create_booking(payload: BookingCreate):
     booking = Booking(**payload.model_dump(), service_name=service["name"] if service else payload.service_id)
     await db.bookings.insert_one(booking.model_dump())
     return booking
+
+
+@api_router.get("/testimonials", response_model=List[Testimonial])
+async def get_testimonials():
+    docs = await db.testimonials.find({}, {"_id": 0}).sort("created_at", -1).to_list(100)
+    return docs
 
 
 @api_router.post("/contact", response_model=Contact)
@@ -250,6 +295,48 @@ async def stats(admin: dict = Depends(get_current_admin)):
         "total": total, "pending": pending, "confirmed": confirmed,
         "completed": completed, "today": today_count, "contacts": contacts,
     }
+
+
+# ---- Availability management (blocked dates / slots) ----
+@api_router.get("/admin/blocks", response_model=List[Block])
+async def list_blocks(admin: dict = Depends(get_current_admin)):
+    docs = await db.blocks.find({}, {"_id": 0}).sort("date", 1).to_list(1000)
+    return docs
+
+
+@api_router.post("/admin/blocks", response_model=Block)
+async def create_block(payload: BlockCreate, admin: dict = Depends(get_current_admin)):
+    existing = await db.blocks.find_one({"date": payload.date, "time": payload.time})
+    if existing:
+        existing.pop("_id", None)
+        return existing
+    block = Block(**payload.model_dump())
+    await db.blocks.insert_one(block.model_dump())
+    return block
+
+
+@api_router.delete("/admin/blocks/{block_id}")
+async def delete_block(block_id: str, admin: dict = Depends(get_current_admin)):
+    res = await db.blocks.delete_one({"id": block_id})
+    if res.deleted_count == 0:
+        raise HTTPException(status_code=404, detail="Block not found")
+    return {"ok": True}
+
+
+# ---- Testimonials management ----
+@api_router.post("/admin/testimonials", response_model=Testimonial)
+async def create_testimonial(payload: TestimonialCreate, admin: dict = Depends(get_current_admin)):
+    t = Testimonial(**payload.model_dump())
+    await db.testimonials.insert_one(t.model_dump())
+    return t
+
+
+@api_router.delete("/admin/testimonials/{testimonial_id}")
+async def delete_testimonial(testimonial_id: str, admin: dict = Depends(get_current_admin)):
+    res = await db.testimonials.delete_one({"id": testimonial_id})
+    if res.deleted_count == 0:
+        raise HTTPException(status_code=404, detail="Testimonial not found")
+    return {"ok": True}
 
 
 # ---------------------------------------------------------------------------

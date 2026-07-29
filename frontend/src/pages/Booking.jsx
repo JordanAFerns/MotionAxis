@@ -18,6 +18,7 @@ export default function Booking() {
   const [serviceId, setServiceId] = useState("");
   const [date, setDate] = useState(null);
   const [slots, setSlots] = useState([]);
+  const [dayBlocked, setDayBlocked] = useState(false);
   const [time, setTime] = useState("");
   const [loadingSlots, setLoadingSlots] = useState(false);
   const [details, setDetails] = useState({ name: "", email: "", phone: "", notes: "" });
@@ -34,8 +35,8 @@ export default function Booking() {
     setTime("");
     const ds = format(date, "yyyy-MM-dd");
     api.get(`/availability?date=${ds}`)
-      .then((r) => setSlots(r.data.slots))
-      .catch(() => setSlots([]))
+      .then((r) => { setSlots(r.data.slots); setDayBlocked(!!r.data.day_blocked); })
+      .catch(() => { setSlots([]); setDayBlocked(false); })
       .finally(() => setLoadingSlots(false));
   }, [date]);
 
@@ -159,7 +160,10 @@ export default function Booking() {
                   <div className="flex items-center gap-2 text-white/70 mb-4"><Clock size={18} className="text-gold" /> Available times</div>
                   {!date && <p className="text-white/40">Pick a date to see available slots.</p>}
                   {date && loadingSlots && <p className="text-white/40">Loading slots...</p>}
-                  {date && !loadingSlots && (
+                  {date && !loadingSlots && dayBlocked && (
+                    <p className="text-gold/80" data-testid="day-blocked-msg">This date is fully booked / unavailable. Please choose another day.</p>
+                  )}
+                  {date && !loadingSlots && !dayBlocked && (
                     <div className="grid grid-cols-3 gap-3" data-testid="time-slots">
                       {slots.map((s) => (
                         <button

@@ -2,10 +2,12 @@ import { useState, useEffect, useCallback } from "react";
 import { useNavigate } from "react-router-dom";
 import { toast } from "sonner";
 import {
-  LogOut, CalendarCheck, Clock, CheckCircle2, Users, Trash2, Mail,
+  LogOut, CalendarCheck, Clock, CheckCircle2, Users, Trash2, Mail, Ban, Star, Plus, CalendarOff,
 } from "lucide-react";
 import { useAuth } from "@/context/AuthContext";
 import { api, LOGO_URL } from "@/lib/api";
+
+const TIME_SLOTS = ["09:00", "10:00", "11:00", "12:00", "14:00", "15:00", "16:00", "17:00", "18:00"];
 
 const statusColors = {
   pending: "bg-gold/15 text-gold border-gold/30",
@@ -31,7 +33,11 @@ export default function AdminDashboard() {
   const [stats, setStats] = useState(null);
   const [bookings, setBookings] = useState([]);
   const [contacts, setContacts] = useState([]);
+  const [blocks, setBlocks] = useState([]);
+  const [testimonials, setTestimonials] = useState([]);
   const [filter, setFilter] = useState("all");
+  const [blockForm, setBlockForm] = useState({ date: "", time: "all" });
+  const [tForm, setTForm] = useState({ name: "", role: "", text: "", rating: 5 });
 
   useEffect(() => {
     if (!loading && !user) navigate("/admin/login");
@@ -39,14 +45,18 @@ export default function AdminDashboard() {
 
   const loadAll = useCallback(async () => {
     try {
-      const [s, b, c] = await Promise.all([
+      const [s, b, c, bl, t] = await Promise.all([
         api.get("/admin/stats"),
         api.get("/admin/bookings"),
         api.get("/admin/contacts"),
+        api.get("/admin/blocks"),
+        api.get("/testimonials"),
       ]);
       setStats(s.data);
       setBookings(b.data);
       setContacts(c.data);
+      setBlocks(bl.data);
+      setTestimonials(t.data);
     } catch {
       toast.error("Failed to load data");
     }
@@ -55,6 +65,52 @@ export default function AdminDashboard() {
   useEffect(() => {
     if (user) loadAll();
   }, [user, loadAll]);
+
+  const addBlock = async (e) => {
+    e.preventDefault();
+    if (!blockForm.date) return;
+    try {
+      await api.post("/admin/blocks", blockForm);
+      toast.success(blockForm.time === "all" ? "Day blocked" : "Slot blocked");
+      setBlockForm({ date: "", time: "all" });
+      loadAll();
+    } catch {
+      toast.error("Could not block");
+    }
+  };
+
+  const removeBlock = async (id) => {
+    try {
+      await api.delete(`/admin/blocks/${id}`);
+      toast.success("Unblocked");
+      loadAll();
+    } catch {
+      toast.error("Failed");
+    }
+  };
+
+  const addTestimonial = async (e) => {
+    e.preventDefault();
+    if (!tForm.name || !tForm.text) return;
+    try {
+      await api.post("/admin/testimonials", tForm);
+      toast.success("Testimonial published");
+      setTForm({ name: "", role: "", text: "", rating: 5 });
+      loadAll();
+    } catch {
+      toast.error("Could not add testimonial");
+    }
+  };
+
+  const removeTestimonial = async (id) => {
+    try {
+      await api.delete(`/admin/testimonials/${id}`);
+      toast.success("Testimonial removed");
+      loadAll();
+    } catch {
+      toast.error("Failed");
+    }
+  };
 
   const updateStatus = async (id, status) => {
     try {
@@ -111,7 +167,7 @@ export default function AdminDashboard() {
         )}
 
         <div className="flex gap-6 border-b border-gold/20 mb-6">
-          {["bookings", "messages"].map((t) => (
+          {["bookings", "availability", "testimonials", "messages"].map((t) => (
             <button
               key={t} onClick={() => setTab(t)}
               className={`pb-3 capitalize transition-colors ${tab === t ? "text-gold border-b-2 border-gold" : "text-white/50 hover:text-white"}`}
@@ -167,6 +223,118 @@ export default function AdminDashboard() {
               ))}
             </div>
           </>
+        )}
+
+        {tab === "availability" && (
+          <div className="grid lg:grid-cols-2 gap-8" data-testid="availability-panel">
+            <form onSubmit={addBlock} className="p-6 rounded-2xl bg-navy-light border border-gold/20 h-fit space-y-5" data-testid="block-form">
+              <div className="flex items-center gap-2 text-gold"><CalendarOff size={18} /> Block a date or slot</div>
+              <p className="text-white/50 text-sm">Blocked dates/times are hidden from patients when they book online.</p>
+              <div>
+                <label className="text-sm text-white/60">Date</label>
+                <input
+                  type="date" required value={blockForm.date}
+                  onChange={(e) => setBlockForm({ ...blockForm, date: e.target.value })}
+                  className="w-full mt-2 bg-navy-elevated border border-gold/20 rounded-lg px-4 py-3 focus:border-gold outline-none transition-colors [color-scheme:dark]"
+                  data-testid="block-date"
+                />
+              </div>
+              <div>
+                <label className="text-sm text-white/60">Time</label>
+                <select
+                  value={blockForm.time}
+                  onChange={(e) => setBlockForm({ ...blockForm, time: e.target.value })}
+                  className="w-full mt-2 bg-navy-elevated border border-gold/20 rounded-lg px-4 py-3 focus:border-gold outline-none transition-colors [color-scheme:dark]"
+                  data-testid="block-time"
+                >
+                  <option value="all">Whole day</option>
+                  {TIME_SLOTS.map((t) => <option key={t} value={t}>{t}</option>)}
+                </select>
+              </div>
+              <button type="submit" className="w-full py-3 rounded-full bg-gold text-navy font-semibold hover:bg-gold-bright transition-colors flex items-center justify-center gap-2" data-testid="block-submit">
+                <Ban size={16} /> Block
+              </button>
+            </form>
+
+            <div className="space-y-3" data-testid="blocks-list">
+              <h3 className="font-serif text-xl">Blocked dates & slots</h3>
+              {blocks.length === 0 && <p className="text-white/40 py-6">Nothing blocked. Patients can book any open slot.</p>}
+              {blocks.map((b) => (
+                <div key={b.id} className="p-4 rounded-xl bg-navy-light border border-gold/20 flex items-center justify-between" data-testid={`block-row-${b.id}`}>
+                  <div>
+                    <span className="font-semibold">{b.date}</span>
+                    <span className="text-white/55 text-sm ml-3">{b.time === "all" ? "Whole day" : b.time}</span>
+                  </div>
+                  <button onClick={() => removeBlock(b.id)} className="p-2 rounded-lg text-white/40 hover:text-red-400 transition-colors" data-testid={`unblock-${b.id}`}><Trash2 size={16} /></button>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
+
+        {tab === "testimonials" && (
+          <div className="grid lg:grid-cols-2 gap-8" data-testid="testimonials-panel">
+            <form onSubmit={addTestimonial} className="p-6 rounded-2xl bg-navy-light border border-gold/20 h-fit space-y-5" data-testid="testimonial-form">
+              <div className="flex items-center gap-2 text-gold"><Plus size={18} /> Add a testimonial</div>
+              <div>
+                <label className="text-sm text-white/60">Patient name</label>
+                <input
+                  required value={tForm.name}
+                  onChange={(e) => setTForm({ ...tForm, name: e.target.value })}
+                  className="w-full mt-2 bg-navy-elevated border border-gold/20 rounded-lg px-4 py-3 focus:border-gold outline-none transition-colors"
+                  data-testid="testimonial-name"
+                />
+              </div>
+              <div>
+                <label className="text-sm text-white/60">Condition / label (optional)</label>
+                <input
+                  value={tForm.role}
+                  onChange={(e) => setTForm({ ...tForm, role: e.target.value })}
+                  className="w-full mt-2 bg-navy-elevated border border-gold/20 rounded-lg px-4 py-3 focus:border-gold outline-none transition-colors"
+                  data-testid="testimonial-role"
+                />
+              </div>
+              <div>
+                <label className="text-sm text-white/60">Testimonial</label>
+                <textarea
+                  required rows={4} value={tForm.text}
+                  onChange={(e) => setTForm({ ...tForm, text: e.target.value })}
+                  className="w-full mt-2 bg-navy-elevated border border-gold/20 rounded-lg px-4 py-3 focus:border-gold outline-none transition-colors resize-none"
+                  data-testid="testimonial-text"
+                />
+              </div>
+              <div>
+                <label className="text-sm text-white/60">Rating</label>
+                <div className="flex gap-2 mt-2" data-testid="testimonial-rating">
+                  {[1, 2, 3, 4, 5].map((n) => (
+                    <button type="button" key={n} onClick={() => setTForm({ ...tForm, rating: n })} data-testid={`rating-${n}`}>
+                      <Star size={22} className={n <= tForm.rating ? "text-gold fill-gold" : "text-white/25"} />
+                    </button>
+                  ))}
+                </div>
+              </div>
+              <button type="submit" className="w-full py-3 rounded-full bg-gold text-navy font-semibold hover:bg-gold-bright transition-colors" data-testid="testimonial-submit">
+                Publish Testimonial
+              </button>
+            </form>
+
+            <div className="space-y-3" data-testid="testimonials-list">
+              <h3 className="font-serif text-xl">Published testimonials</h3>
+              {testimonials.length === 0 && <p className="text-white/40 py-6">None yet. Add your first patient testimonial.</p>}
+              {testimonials.map((t) => (
+                <div key={t.id} className="p-5 rounded-xl bg-navy-light border border-gold/20" data-testid={`testimonial-row-${t.id}`}>
+                  <div className="flex items-center justify-between">
+                    <div className="flex items-center gap-1">
+                      {Array.from({ length: t.rating || 5 }).map((_, i) => <Star key={i} size={14} className="text-gold fill-gold" />)}
+                    </div>
+                    <button onClick={() => removeTestimonial(t.id)} className="p-2 rounded-lg text-white/40 hover:text-red-400 transition-colors" data-testid={`delete-testimonial-${t.id}`}><Trash2 size={16} /></button>
+                  </div>
+                  <p className="text-white/70 mt-3 leading-relaxed">&ldquo;{t.text}&rdquo;</p>
+                  <div className="mt-3 text-sm"><span className="font-semibold">{t.name}</span>{t.role && <span className="text-gold"> · {t.role}</span>}</div>
+                </div>
+              ))}
+            </div>
+          </div>
         )}
 
         {tab === "messages" && (
