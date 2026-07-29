@@ -152,7 +152,7 @@ class TestimonialCreate(BaseModel):
     name: str
     role: str = ""
     text: str
-    rating: int = 5
+    rating: int = Field(default=5, ge=1, le=5)
 
 
 class Testimonial(BaseModel):
@@ -160,7 +160,7 @@ class Testimonial(BaseModel):
     name: str
     role: str = ""
     text: str
-    rating: int = 5
+    rating: int = Field(default=5, ge=1, le=5)
     created_at: str = Field(default_factory=lambda: datetime.now(timezone.utc).isoformat())
 
 
@@ -306,6 +306,8 @@ async def list_blocks(admin: dict = Depends(get_current_admin)):
 
 @api_router.post("/admin/blocks", response_model=Block)
 async def create_block(payload: BlockCreate, admin: dict = Depends(get_current_admin)):
+    if payload.time != "all" and payload.time not in TIME_SLOTS:
+        raise HTTPException(status_code=400, detail="Invalid time slot")
     existing = await db.blocks.find_one({"date": payload.date, "time": payload.time})
     if existing:
         existing.pop("_id", None)
