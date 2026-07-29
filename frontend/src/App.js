@@ -4,6 +4,7 @@ import Lenis from "lenis";
 import { Toaster } from "@/components/ui/sonner";
 import { AuthProvider } from "@/context/AuthContext";
 import { Loader } from "@/components/Loader";
+import { ErrorBoundary } from "@/components/ErrorBoundary";
 import Home from "@/pages/Home";
 import Booking from "@/pages/Booking";
 import AdminLogin from "@/pages/AdminLogin";
@@ -54,20 +55,22 @@ function App() {
 
   return (
     <div className="App bg-navy min-h-screen bg-noise">
-      {booting && <Loader fadeOut={fadeOut} />}
-      <BrowserRouter>
-        <AuthProvider>
-          <SmoothScroll />
-          <ScrollTop />
-          <Routes>
-            <Route path="/" element={<Home />} />
-            <Route path="/book" element={<Booking />} />
-            <Route path="/admin/login" element={<AdminLogin />} />
-            <Route path="/admin" element={<AdminDashboard />} />
-          </Routes>
-          <Toaster position="top-center" theme="dark" richColors />
-        </AuthProvider>
-      </BrowserRouter>
+      <ErrorBoundary>
+        {booting && <Loader fadeOut={fadeOut} />}
+        <BrowserRouter>
+          <AuthProvider>
+            <SmoothScroll />
+            <ScrollTop />
+            <Routes>
+              <Route path="/" element={<Home />} />
+              <Route path="/book" element={<Booking />} />
+              <Route path="/admin/login" element={<AdminLogin />} />
+              <Route path="/admin" element={<AdminDashboard />} />
+            </Routes>
+            <Toaster position="top-center" theme="dark" richColors />
+          </AuthProvider>
+        </BrowserRouter>
+      </ErrorBoundary>
     </div>
   );
 }
