@@ -364,7 +364,7 @@ async def startup():
         await db.users.insert_one({
             "email": admin_email,
             "password_hash": hash_password(admin_password),
-            "name": "Dr. Ninoshka Masceranhas",
+            "name": "Dr. Ninoshka Mascarenhas",
             "role": "admin",
             "created_at": datetime.now(timezone.utc).isoformat(),
         })

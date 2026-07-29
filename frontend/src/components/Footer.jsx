@@ -1,6 +1,6 @@
 import { Link } from "react-router-dom";
 import { Instagram, Mail, Phone, MapPin } from "lucide-react";
-import { LOGO_URL, INSTAGRAM } from "@/lib/api";
+import { LOGO_URL, INSTAGRAM, WHATSAPP, PHONE, ADDRESS } from "@/lib/api";
 
 export const Footer = () => (
   <footer className="relative z-10 border-t border-gold/20 bg-navy-light" data-testid="footer">
@@ -14,7 +14,7 @@ export const Footer = () => (
         </div>
         <p className="text-white/60 max-w-md leading-relaxed">
           Evidence-based physiotherapy care. Restore movement, relieve pain and rebuild
-          strength with Dr. Ninoshka Masceranhas, BPT.
+          strength with Dr. Ninoshka Mascarenhas (PT).
         </p>
         <a
           href={INSTAGRAM}
@@ -40,9 +40,9 @@ export const Footer = () => (
       <div>
         <h4 className="font-serif text-xl mb-4 text-gold">Reach Us</h4>
         <ul className="space-y-3 text-white/60">
-          <li className="flex items-center gap-2"><Phone size={16} className="text-gold" /> +91 90000 00000</li>
+          <li><a href={WHATSAPP} target="_blank" rel="noreferrer" className="flex items-center gap-2 hover:text-gold transition-colors" data-testid="footer-phone"><Phone size={16} className="text-gold" /> {PHONE}</a></li>
           <li className="flex items-center gap-2"><Mail size={16} className="text-gold" /> care@motionaxis.com</li>
-          <li className="flex items-start gap-2"><MapPin size={16} className="text-gold mt-1" /> Motion Axis Physio Clinic, India</li>
+          <li className="flex items-start gap-2"><MapPin size={16} className="text-gold mt-1" /> {ADDRESS}</li>
         </ul>
       </div>
     </div>

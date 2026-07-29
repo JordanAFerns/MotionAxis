@@ -63,7 +63,7 @@ const HeroSection = ({ navigate }) => {
           transition={{ delay: 0.9, duration: 0.7 }}
           className="mt-8 max-w-xl text-lg text-white/75 leading-relaxed"
         >
-          Personalised, hands-on care from Dr. Ninoshka Masceranhas, BPT. Book your
+          Personalised, hands-on care from Dr. Ninoshka Mascarenhas (PT). Book your
           session online — no DMs, no waiting.
         </motion.p>
 
@@ -240,12 +240,15 @@ export default function Home() {
             <Reveal><Overline>Your Physiotherapist</Overline></Reveal>
             <Reveal delay={0.1}>
               <h2 className="font-serif text-4xl sm:text-6xl tracking-tight mt-5 leading-tight">
-                Dr. Ninoshka<br /><span className="text-gold italic">Masceranhas</span>, BPT
+                Dr. Ninoshka<br /><span className="text-gold italic">Mascarenhas</span> (PT)
               </h2>
+            </Reveal>
+            <Reveal delay={0.15}>
+              <p className="text-gold text-sm tracking-[0.15em] uppercase mt-4">Physiotherapist · BPT, MPT-MSK, M.I.A.P</p>
             </Reveal>
             <Reveal delay={0.2}>
               <p className="text-white/65 text-lg leading-relaxed mt-8 max-w-lg">
-                Bachelor of Physiotherapy and founder of Motion Axis Physio. Dr. Ninoshka blends
+                Founder of Motion Axis Physio in Pernem, Goa. Dr. Ninoshka blends
                 evidence-based clinical expertise with a genuinely personal touch — treating not just
                 the symptom, but the root cause of pain and dysfunction.
               </p>
@@ -264,7 +267,7 @@ export default function Home() {
           <Reveal delay={0.15}>
             <div className="relative">
               <div className="absolute -inset-4 border border-gold/30 rounded-2xl" />
-              <img src={IMG.treat1} alt="Dr. Ninoshka treating a patient" className="relative rounded-2xl w-full object-cover aspect-[4/5]" />
+              <img src={IMG.doctor} alt="Dr. Ninoshka Mascarenhas" className="relative rounded-2xl w-full object-cover object-top aspect-[4/5]" />
             </div>
           </Reveal>
         </div>
