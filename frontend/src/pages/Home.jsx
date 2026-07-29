@@ -9,6 +9,7 @@ import {
 } from "lucide-react";
 import { Navbar } from "@/components/Navbar";
 import { Footer } from "@/components/Footer";
+import { SpineDivider } from "@/components/SpineDivider";
 import { Reveal, MaskLine, Overline } from "@/components/Reveal";
 import { api, IMG } from "@/lib/api";
 
@@ -166,7 +167,8 @@ export default function Home() {
       </section>
 
       {/* Services */}
-      <section id="services" className="relative z-10 bg-navy-light border-y border-gold/20 py-28 sm:py-36">
+      <SpineDivider />
+      <section id="services" className="relative z-10 bg-navy-light border-b border-gold/20 py-28 sm:py-36">
         <div className="max-w-[1400px] mx-auto px-5 sm:px-8">
           <div className="flex flex-col md:flex-row md:items-end md:justify-between gap-6 mb-16">
             <div>
@@ -234,7 +236,8 @@ export default function Home() {
       </section>
 
       {/* About Dr */}
-      <section id="about" className="relative z-10 bg-navy-light border-y border-gold/20 py-28 sm:py-36">
+      <SpineDivider />
+      <section id="about" className="relative z-10 bg-navy-light border-b border-gold/20 py-28 sm:py-36">
         <div className="max-w-[1400px] mx-auto px-5 sm:px-8 grid lg:grid-cols-2 gap-16 items-center">
           <div>
             <Reveal><Overline>Your Physiotherapist</Overline></Reveal>
@@ -298,7 +301,8 @@ export default function Home() {
       </section>
 
       {/* CTA + Contact */}
-      <section id="contact" className="relative z-10 bg-navy-light border-t border-gold/20 py-28 sm:py-36">
+      <SpineDivider />
+      <section id="contact" className="relative z-10 bg-navy-light py-28 sm:py-36">
         <div className="max-w-[1400px] mx-auto px-5 sm:px-8 grid lg:grid-cols-2 gap-16">
           <div>
             <Reveal><Overline>Ready When You Are</Overline></Reveal>
