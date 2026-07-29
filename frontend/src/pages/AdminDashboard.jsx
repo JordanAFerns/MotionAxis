@@ -143,7 +143,7 @@ export default function AdminDashboard() {
           <div className="flex items-center gap-3">
             <img src={LOGO_URL} alt="Motion Axis" className="h-10 w-10 object-contain" />
             <div>
-              <div className="font-serif text-lg leading-none">Motion Axis</div>
+              <div className="font-serif text-lg leading-none">Motion Axis Physio</div>
               <div className="text-white/45 text-xs mt-0.5">Clinic Dashboard</div>
             </div>
           </div>

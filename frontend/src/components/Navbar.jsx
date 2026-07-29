@@ -51,7 +51,7 @@ export const Navbar = () => {
         <Link to="/" className="flex items-center gap-3 group" data-testid="nav-logo">
           <img src={LOGO_URL} alt="Motion Axis" className="h-11 w-11 object-contain" />
           <span className="hidden sm:block font-serif text-xl tracking-wide">
-            MOTION <span className="text-gold">AXIS</span>
+            MOTION <span className="text-gold">AXIS</span> PHYSIO
           </span>
         </Link>
 

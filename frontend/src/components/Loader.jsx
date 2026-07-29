@@ -94,7 +94,7 @@ export const Loader = ({ fadeOut = false }) => {
         transition={{ delay: 0.3, duration: 0.6 }}
       >
         <div className="font-serif text-2xl tracking-[0.15em]">
-          MOTION <span className="text-gold">AXIS</span>
+          MOTION <span className="text-gold">AXIS</span> PHYSIO
         </div>
         <div className="text-white/40 text-[10px] tracking-[0.35em] uppercase mt-1">
           Restore · Relieve · Rebuild
