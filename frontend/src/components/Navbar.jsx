@@ -49,7 +49,7 @@ export const Navbar = () => {
     >
       <div className="max-w-[1400px] mx-auto px-5 sm:px-8 flex items-center justify-between">
         <Link to="/" className="flex items-center gap-3 group" data-testid="nav-logo">
-          <img src={LOGO_URL} alt="Motion Axis" className="h-11 w-11 object-contain rounded-full" />
+          <img src={LOGO_URL} alt="Motion Axis" className="h-11 w-11 object-contain" />
           <span className="hidden sm:block font-serif text-xl tracking-wide">
             MOTION <span className="text-gold">AXIS</span>
           </span>

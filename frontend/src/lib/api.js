@@ -11,8 +11,7 @@ api.interceptors.request.use((config) => {
   return config;
 });
 
-export const LOGO_URL =
-  "https://customer-assets-39nsmqrw.emergentagent.net/job_motion-axis/artifacts/hij0szp3_image.png";
+export const LOGO_URL = "/logo-mark.png";
 
 export const IMG = {
   hero: "https://images.unsplash.com/photo-1706353399656-210cca727a33?crop=entropy&cs=srgb&fm=jpg&q=85",

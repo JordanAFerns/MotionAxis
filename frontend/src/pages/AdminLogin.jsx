@@ -39,7 +39,7 @@ export default function AdminLogin() {
         className="w-full max-w-md"
       >
         <div className="text-center mb-8">
-          <img src={LOGO_URL} alt="Motion Axis" className="h-16 w-16 object-contain rounded-full mx-auto" />
+          <img src={LOGO_URL} alt="Motion Axis" className="h-16 w-16 object-contain mx-auto" />
           <h1 className="font-serif text-3xl mt-5">Clinic Login</h1>
           <p className="text-white/50 mt-2 flex items-center justify-center gap-2 text-sm"><Lock size={14} /> Motion Axis Admin</p>
         </div>

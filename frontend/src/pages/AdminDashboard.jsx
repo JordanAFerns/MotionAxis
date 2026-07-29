@@ -141,7 +141,7 @@ export default function AdminDashboard() {
       <header className="sticky top-0 z-20 bg-navy/80 backdrop-blur-xl border-b border-gold/20">
         <div className="max-w-[1300px] mx-auto px-5 sm:px-8 py-4 flex items-center justify-between">
           <div className="flex items-center gap-3">
-            <img src={LOGO_URL} alt="Motion Axis" className="h-10 w-10 object-contain rounded-full" />
+            <img src={LOGO_URL} alt="Motion Axis" className="h-10 w-10 object-contain" />
             <div>
               <div className="font-serif text-lg leading-none">Motion Axis</div>
               <div className="text-white/45 text-xs mt-0.5">Clinic Dashboard</div>

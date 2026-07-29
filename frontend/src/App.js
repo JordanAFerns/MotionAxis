@@ -1,8 +1,10 @@
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { BrowserRouter, Routes, Route, useLocation } from "react-router-dom";
+import { AnimatePresence } from "framer-motion";
 import Lenis from "lenis";
 import { Toaster } from "@/components/ui/sonner";
 import { AuthProvider } from "@/context/AuthContext";
+import { Loader } from "@/components/Loader";
 import Home from "@/pages/Home";
 import Booking from "@/pages/Booking";
 import AdminLogin from "@/pages/AdminLogin";
@@ -36,8 +38,16 @@ function ScrollTop() {
 }
 
 function App() {
+  const [booting, setBooting] = useState(true);
+
+  useEffect(() => {
+    const t = setTimeout(() => setBooting(false), 2600);
+    return () => clearTimeout(t);
+  }, []);
+
   return (
     <div className="App bg-navy min-h-screen bg-noise">
+      <AnimatePresence>{booting && <Loader />}</AnimatePresence>
       <BrowserRouter>
         <AuthProvider>
           <SmoothScroll />

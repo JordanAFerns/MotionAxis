@@ -7,7 +7,7 @@ export const Footer = () => (
     <div className="max-w-[1400px] mx-auto px-5 sm:px-8 py-16 grid md:grid-cols-4 gap-12">
       <div className="md:col-span-2">
         <div className="flex items-center gap-3 mb-5">
-          <img src={LOGO_URL} alt="Motion Axis" className="h-12 w-12 object-contain rounded-full" />
+          <img src={LOGO_URL} alt="Motion Axis" className="h-12 w-12 object-contain" />
           <span className="font-serif text-2xl tracking-wide">
             MOTION <span className="text-gold">AXIS</span> PHYSIO
           </span>
