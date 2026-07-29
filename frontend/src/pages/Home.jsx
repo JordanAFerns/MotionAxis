@@ -21,8 +21,28 @@ const iconMap = {
 // Instagram Reel-style testimonial video card
 const ReelCard = ({ t, index }) => {
   const videoRef = useRef(null);
+  const containerRef = useRef(null);
   const [muted, setMuted] = useState(true);
   const [playing, setPlaying] = useState(true);
+
+  // Only play the reel while it is visible in the viewport
+  useEffect(() => {
+    const el = containerRef.current;
+    const vid = videoRef.current;
+    if (!el || !vid) return;
+    const io = new IntersectionObserver(
+      ([entry]) => {
+        if (entry.isIntersecting) {
+          vid.play().then(() => setPlaying(true)).catch(() => {});
+        } else {
+          vid.pause();
+        }
+      },
+      { threshold: 0.5 }
+    );
+    io.observe(el);
+    return () => io.disconnect();
+  }, []);
 
   const toggleSound = (e) => {
     e.stopPropagation();
@@ -42,6 +62,7 @@ const ReelCard = ({ t, index }) => {
 
   return (
     <div
+      ref={containerRef}
       className="relative rounded-2xl overflow-hidden border border-gold/20 aspect-[9/16] bg-black group cursor-pointer"
       onClick={togglePlay}
       data-testid={`testimonial-reel-${index}`}
