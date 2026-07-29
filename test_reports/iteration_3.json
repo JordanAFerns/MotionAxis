@@ -1,0 +1,36 @@
+{
+  "summary": "Frontend-only regression + primary bug-fix verification for the 'blue screen' loader issue. Verified on /, /book, /admin/login: the [data-testid=site-loader] overlay is present initially and is unmounted from DOM within 3.5s (loader count = 0), with expected content ('Restore Movement', booking Service step, Clinic Login) visible. Ran full booking regression: service -> future weekday date -> available slot -> details -> Confirm -> booking-success screen reached. Admin login with admin@motionaxis.com / MotionAxis@2025 succeeded, dashboard loaded with 5 StatCards and all 4 tabs (bookings, availability, testimonials, messages). Contact form submission on home showed sonner success toast: 'Message sent — we'll be in touch shortly.'. All TEST_ data cleaned up (booking removed via admin UI; TEST_ contacts removed directly from MongoDB since backend exposes no DELETE for contacts).",
+  "backend_issues": {
+    "critical": [],
+    "minor": [
+      {"endpoint": "DELETE /api/admin/contacts/{id}", "issue": "No DELETE endpoint exists for contact messages; admin cannot remove spam/test entries from UI. Only GET is exposed under /api/admin/contacts."}
+    ]
+  },
+  "frontend_issues": {
+    "ui_bugs": [],
+    "integration_issues": [],
+    "design_issues": []
+  },
+  "test_report_links": [
+    "/app/backend/tests/backend_test.py",
+    "/app/backend/tests/test_blocks_testimonials.py",
+    "/app/test_reports/pytest/pytest_results.xml"
+  ],
+  "action_items": [
+    "(Optional) Add DELETE /api/admin/contacts/{id} + UI delete button in Messages tab so admin can remove contact messages (currently only GET is exposed)."
+  ],
+  "critical_code_review_comments": [
+    "Loader unmount is now guaranteed by a 2700ms setTimeout in App.js — good fix. Consider also honoring prefers-reduced-motion inside the Loader (framer-motion animations still run) and adding a global ErrorBoundary so a JS error in initial render doesn't leave the app on the navy background permanently.",
+    "App.js still hard-gates the entire tree behind `booting` for 2.7s on every route (including deep links like /admin/login). Consider showing the loader only on first mount OR making it non-blocking (overlay only) so the underlying page can hydrate in parallel.",
+    "Loader.jsx uses framer-motion for internal animations but the wrapper now uses a plain CSS transition — good, but the framer-motion import is still needed only for internal decoration; keep in mind this dependency for bundle size.",
+    "Persisting concerns from iter-2 remain: no rating range validation (1-5), no BlockCreate time-value validation, deprecated @app.on_event lifecycle, CORS '*' with allow_credentials=True."
+  ],
+  "updated_files": [],
+  "success_rate": {"backend": "n/a (frontend-only run)", "frontend": "100%"},
+  "test_credentials": "admin@motionaxis.com / MotionAxis@2025 (works)",
+  "seed_data_creation": "Created 1 TEST_LoaderRegression booking and 1 TEST_ContactLoader contact message during flow verification. Both cleaned up (booking via admin UI delete; contact via direct MongoDB delete because no admin DELETE endpoint exists for contacts).",
+  "retest_needed": false,
+  "main_agent_can_self_test": true,
+  "context_for_next_testing_agent": "Loader (site-loader) is designed to stay ~2.7s (fade at 2200ms, unmount at 2700ms) — always wait >=3.5s before asserting on hero/page content. Calendar disables Sundays and past dates; Aug 1 2026 (Sat) was used as a valid future date in tests. Time slots 09-12 and 14-18 hourly. Admin JWT returned as `token` (not access_token) in POST /api/auth/login response; stored in localStorage as ma_token. No DELETE endpoint for /api/admin/contacts — use MongoDB directly for cleanup.",
+  "rca of the issue": "Root cause of the reported 'blue screen': previous implementation unmounted the navy Loader overlay only via framer-motion's <AnimatePresence> exit animation. When exit animation didn't fire (prefers-reduced-motion users, backgrounded tabs where rAF is throttled/paused, or animation interruption), the overlay stayed mounted and covered the entire viewport, presenting a permanent navy screen. Fix (verified): Loader wrapper switched to a plain <div> whose opacity is driven by a `fadeOut` prop with a CSS opacity transition, and App.js schedules a hard unmount via setTimeout(..., 2700ms) that fires regardless of animation state. Verified across /, /book, /admin/login — loader unmounts every time and content becomes interactive."
+}

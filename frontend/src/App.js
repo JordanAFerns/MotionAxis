@@ -1,6 +1,5 @@
 import { useEffect, useState } from "react";
 import { BrowserRouter, Routes, Route, useLocation } from "react-router-dom";
-import { AnimatePresence } from "framer-motion";
 import Lenis from "lenis";
 import { Toaster } from "@/components/ui/sonner";
 import { AuthProvider } from "@/context/AuthContext";
@@ -39,15 +38,23 @@ function ScrollTop() {
 
 function App() {
   const [booting, setBooting] = useState(true);
+  const [fadeOut, setFadeOut] = useState(false);
 
   useEffect(() => {
-    const t = setTimeout(() => setBooting(false), 2600);
-    return () => clearTimeout(t);
+    // Start fade shortly before hard unmount. Unmount is guaranteed by the
+    // timeout regardless of any animation state (reduced-motion, backgrounded
+    // tab, etc.) so the overlay can never get stuck on screen.
+    const tFade = setTimeout(() => setFadeOut(true), 2200);
+    const tHide = setTimeout(() => setBooting(false), 2700);
+    return () => {
+      clearTimeout(tFade);
+      clearTimeout(tHide);
+    };
   }, []);
 
   return (
     <div className="App bg-navy min-h-screen bg-noise">
-      <AnimatePresence>{booting && <Loader />}</AnimatePresence>
+      {booting && <Loader fadeOut={fadeOut} />}
       <BrowserRouter>
         <AuthProvider>
           <SmoothScroll />

@@ -6,13 +6,12 @@ import { motion } from "framer-motion";
 
 const VERTEBRAE = Array.from({ length: 9 });
 
-export const Loader = () => {
+export const Loader = ({ fadeOut = false }) => {
   return (
-    <motion.div
-      className="fixed inset-0 z-[100] flex flex-col items-center justify-center bg-navy"
-      initial={{ opacity: 1 }}
-      exit={{ opacity: 0 }}
-      transition={{ duration: 0.8, ease: "easeInOut" }}
+    <div
+      className={`fixed inset-0 z-[100] flex flex-col items-center justify-center bg-navy transition-opacity duration-500 ease-in-out ${
+        fadeOut ? "opacity-0 pointer-events-none" : "opacity-100"
+      }`}
       data-testid="site-loader"
     >
       <div className="relative flex items-center justify-center" style={{ width: 220, height: 300 }}>
@@ -109,6 +108,6 @@ export const Loader = () => {
           />
         </div>
       </motion.div>
-    </motion.div>
+    </div>
   );
 };
